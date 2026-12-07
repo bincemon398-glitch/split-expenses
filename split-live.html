@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Split Expenses</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f5;--card:#fff;--tx:#1d2420;--mu:#6b756f;--ac:#1f9d6b;--bd:#e2e6e3;--neg:#d6453d;--pos:#1f9d6b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121614;--card:#1b211e;--tx:#e8ede9;--mu:#92a098;--ac:#3cc88e;--bd:#2b332f;--neg:#ff7a70;--pos:#3cc88e}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121614;--card:#1b211e;--tx:#e8ede9;--mu:#92a098;--ac:#3cc88e;--bd:#2b332f;--neg:#ff7a70;--pos:#3cc88e}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+input,select,button,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;min-width:0}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.row>*{flex:1 1 120px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--bd);border-radius:20px;padding:2px 4px 2px 4px;margin:0 6px 6px 0}
+.chip input{border:0;background:none;padding:5px 8px;width:110px}.chip button{border:0;background:none;padding:0 8px;color:var(--mu);font-size:16px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.pick label{display:flex;gap:6px;align-items:center;border:1px solid var(--bd);border-radius:20px;padding:5px 12px;cursor:pointer}
+.item{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--bd)}.item:first-child{border-top:0}
+.mu{color:var(--mu);font-size:13px}.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}
+.x{background:none;border:0;color:var(--mu);padding:4px 6px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#msg{color:var(--neg);font-size:13px;min-height:18px;margin-top:6px}
+#st{font-size:13px;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--bd);color:var(--mu);margin-bottom:12px}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--bd);cursor:pointer}
+.up{display:inline-block;border:1px dashed var(--ac);color:var(--ac);border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600}
+.note{font-size:14px;margin-top:2px;white-space:pre-wrap}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}#big img{max-width:100%;max-height:100%}
+</style></head><body><main>
+<h1>Split Expenses</h1>
+<p class="sub">Everyone sees changes instantly. Add bills, notes and edit anything.</p>
+<div id="st">Connecting…</div>
+<div class="row"><button class="p" id="sh">Share app</button><button id="shc">Copy link</button><a id="shw" target="_blank" rel="noopener" style="flex:1 1 120px;text-align:center;padding:9px 11px;border:1px solid var(--bd);border-radius:10px;color:var(--tx);text-decoration:none">WhatsApp</a></div><div class="mu" id="shm" style="margin:-2px 0 12px"></div>
+
+<div class="card"><h2>People</h2>
+<div id="people"></div>
+<div class="row"><input id="pn" placeholder="Add a person’s name"><button class="p" id="addp" style="flex:0 0 auto">Add</button>
+<select id="cur" style="flex:0 0 90px"><option>AED</option><option>INR</option><option>USD</option><option>SAR</option><option>EUR</option></select></div>
+</div>
+
+<div class="card"><h2 id="ft">Add expense</h2>
+<div class="row"><input id="desc" placeholder="What for? (e.g. Rent, groceries)"><input id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Amount"></div>
+<div class="row"><select id="cat"><option>Rent</option><option>Electricity/Water</option><option>Internet</option><option>Groceries</option><option>Other</option></select><select id="payer"></select></div>
+<div class="mu">Split equally between:</div><div class="pick" id="split"></div>
+<textarea id="note" rows="2" placeholder="Comment / note (optional)" style="width:100%;margin-bottom:8px"></textarea>
+<div class="row" style="flex-wrap:nowrap"><label class="up" style="flex:0 0 auto">📷 Scan / upload bill<input id="file" type="file" accept="image/*" hidden></label><span id="bp" class="mu" style="flex:1"></span></div>
+<div class="row"><button class="p" id="adde">Add expense</button><button id="canc" style="display:none">Cancel edit</button></div><div id="msg"></div>
+</div>
+
+<div class="card"><h2>Balances</h2><div id="bal"></div>
+<h2 style="margin-top:16px">Settle up</h2><div id="settle"></div></div>
+
+<div class="card"><h2>Expenses</h2><div class="tabs" id="tabs"></div><div id="list"></div></div>
+<div class="card"><h2>Report</h2><div class="row"><button class="p" id="x-xlsx">Excel (.xlsx)</button><button class="p" id="x-pdf">PDF</button><button id="x-txt">Text (.txt)</button><button id="x-copy">Copy text</button></div><div class="mu" id="xm">Report uses the people, expenses and comments shown above.</div></div>
+</main><div id="big"><img id="bigi" alt="Bill"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+var S={people:[1,2,3,4].map(function(i){return{id:i,name:"Person "+i}}),expenses:[],cur:"AED"},db=null,assets=null,filter="All",editing=null,bill=null,armed=null,sig="";
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function nm(id){var p=S.people.filter(function(p){return p.id==id})[0];return p?p.name:"(removed)"}
+function m(n){return S.cur+" "+n.toFixed(2)}
+function msg(t){$("msg").textContent=t||""}
+function okUrl(u){return typeof u==="string"&&(u.indexOf("/_blob/")===0||u.indexOf("https://")===0)}
+function fail(){msg("Couldn’t save. Ask the owner to give you Contributor access.")}
+function savePeople(){render();if(!db)return;db.doc("meta/main").set({people:S.people,cur:S.cur}).catch(fail)}
+function pickers(){
+ var s=JSON.stringify(S.people);if(s===sig)return;sig=s;
+ var pv=$("payer").value,ck={};[].slice.call(document.querySelectorAll("#split input")).forEach(function(c){ck[c.value]=c.checked});
+ $("payer").innerHTML=S.people.map(function(p){return '<option value="'+p.id+'">Paid by '+esc(p.name)+'</option>'}).join("");if(pv)$("payer").value=pv;
+ $("split").innerHTML=S.people.map(function(p){return '<label><input type="checkbox" value="'+p.id+'"'+(ck[p.id]===false?"":" checked")+'>'+esc(p.name)+'</label>'}).join("")}
+function render(){
+ $("cur").value=S.cur;
+ if(!document.activeElement||document.activeElement.className!=="nm")$("people").innerHTML=S.people.map(function(p){return '<span class="chip"><input class="nm" data-n="'+p.id+'" value="'+esc(p.name)+'"><button data-r="'+p.id+'" title="Remove">×</button></span>'}).join("");
+ pickers();
+ var bal={};S.people.forEach(function(p){bal[p.id]=0});
+ S.expenses.forEach(function(e){var sh=e.amt/e.split.length;bal[e.payer]=(bal[e.payer]||0)+e.amt;e.split.forEach(function(i){bal[i]=(bal[i]||0)-sh})});
+ $("bal").innerHTML=S.people.map(function(p){var r=Math.round((bal[p.id]||0)*100)/100;
+  return '<div class="item"><span>'+esc(p.name)+'</span><span class="'+(r>0?"pos":r<0?"neg":"mu")+'">'+(r>0?"gets back "+m(r):r<0?"owes "+m(-r):"settled up")+'</span></div>'}).join("");
+ var cr=[],db2=[];S.people.forEach(function(p){var b=Math.round((bal[p.id]||0)*100)/100;if(b>0)cr.push({id:p.id,a:b});else if(b<0)db2.push({id:p.id,a:-b})});
+ cr.sort(function(a,b){return b.a-a.a});db2.sort(function(a,b){return b.a-a.a});
+ var out=[],i=0,j=0;while(i<db2.length&&j<cr.length){var t=Math.min(db2[i].a,cr[j].a);if(t>0.005)out.push('<div class="item"><span>'+esc(nm(db2[i].id))+' pays '+esc(nm(cr[j].id))+'</span><b>'+m(t)+'</b></div>');db2[i].a-=t;cr[j].a-=t;if(db2[i].a<0.005)i++;if(cr[j].a<0.005)j++}
+ $("settle").innerHTML=out.join("")||'<div class="mu">Everyone is settled up.</div>';
+ var cats=["All","Rent","Electricity/Water","Internet","Groceries","Other"];
+ $("tabs").innerHTML=cats.map(function(c){return '<button data-c="'+c+'" class="'+(c==filter?"on":"")+'">'+c+'</button>'}).join("");
+ var L=S.expenses.filter(function(e){return filter=="All"||e.cat==filter}).slice().reverse();
+ var tot=L.reduce(function(a,e){return a+e.amt},0);
+ $("list").innerHTML=(L.length?'<div class="mu" style="margin-bottom:6px">Total: '+m(tot)+' · average per person: '+m(tot/Math.max(S.people.length,1))+'</div>':'<div class="mu">No expenses yet.</div>')+
+ L.map(function(e){return '<div class="item"><div style="min-width:0"><b>'+esc(e.desc)+'</b><div class="mu">'+esc(e.cat)+' · '+esc(nm(e.payer))+' paid · '+e.split.length+' ways ('+m(e.amt/e.split.length)+' each) · '+esc(e.date)+'</div>'+(e.note?'<div class="note">💬 '+esc(e.note)+'</div>':'')+(okUrl(e.bill)?'<img class="thumb" data-b="'+esc(e.bill)+'" src="'+esc(e.bill)+'" alt="Bill">':'')+'</div><div style="text-align:right;flex:none"><b>'+m(e.amt)+'</b><div><button class="x" data-e="'+esc(e.id)+'">✎</button><button class="x" data-d="'+esc(e.id)+'">'+(armed===e.id?"Sure?":"✕")+'</button></div></div></div>'}).join("")}
+function resetForm(){editing=null;bill=null;$("desc").value="";$("amt").value="";$("note").value="";$("bp").textContent="";$("ft").textContent="Add expense";$("adde").textContent="Add expense";$("canc").style.display="none";[].slice.call(document.querySelectorAll("#split input")).forEach(function(c){c.checked=true})}
+document.addEventListener("click",function(ev){var t=ev.target;
+ if(t.dataset.r){var id=+t.dataset.r;if(S.expenses.some(function(e){return e.payer==id||e.split.indexOf(id)>-1})){msg("This person is in existing expenses. Delete or edit those first.");return}if(S.people.length<=2){msg("Keep at least 2 people.");return}S.people=S.people.filter(function(p){return p.id!=id});msg();savePeople()}
+ if(t.dataset.c){filter=t.dataset.c;render()}
+ if(t.dataset.b){$("bigi").src=t.dataset.b;$("big").style.display="flex"}
+ if(t.id==="big"||t.id==="bigi")$("big").style.display="none";
+ if(t.dataset.d){var id2=t.dataset.d;if(armed===id2){armed=null;S.expenses=S.expenses.filter(function(e){return e.id!==id2});render();if(db)db.doc("expenses/"+id2).delete().catch(fail)}else{armed=id2;render();setTimeout(function(){armed=null;render()},3000)}}
+ if(t.dataset.e){var e=S.expenses.filter(function(x){return x.id===t.dataset.e})[0];if(!e)return;editing=e.id;bill=e.bill||null;
+  $("desc").value=e.desc;$("amt").value=e.amt;$("cat").value=e.cat;$("payer").value=e.payer;$("note").value=e.note||"";$("bp").textContent=bill?"Bill attached":"";
+  [].slice.call(document.querySelectorAll("#split input")).forEach(function(c){c.checked=e.split.indexOf(+c.value)>-1});
+  $("ft").textContent="Edit expense";$("adde").textContent="Save changes";$("canc").style.display="";window.scrollTo(0,0)}});
+document.addEventListener("change",function(ev){var t=ev.target;if(t.className==="nm"){var p=S.people.filter(function(p){return p.id==t.dataset.n})[0];if(p&&t.value.trim()){p.name=t.value.trim();savePeople()}}});
+$("canc").onclick=function(){resetForm();msg()};
+$("addp").onclick=function(){var v=$("pn").value.trim();if(!v)return;var id=S.people.reduce(function(a,p){return Math.max(a,p.id)},0)+1;S.people.push({id:id,name:v});$("pn").value="";msg();savePeople()};
+$("pn").onkeydown=function(e){if(e.key==="Enter")$("addp").click()};
+$("cur").onchange=function(){S.cur=this.value;savePeople()};
+function shrink(file){return new Promise(function(res){var im=new Image(),u=URL.createObjectURL(file);
+ im.onload=function(){var k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){URL.revokeObjectURL(u);res(b||file)},"image/jpeg",.75)};
+ im.onerror=function(){res(file)};im.src=u})}
+$("file").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
+ if(!assets){msg("Bill upload isn’t available for your access level. Ask the owner for Contributor access.");return}
+ $("bp").textContent="Uploading…";
+ shrink(f).then(function(b){return assets.upload(b)}).then(function(r){bill=r.url;$("bp").textContent="✓ Bill attached";msg()}).catch(function(){$("bp").textContent="";msg("Upload failed. Try again.")})};
+$("adde").onclick=function(){var d=$("desc").value.trim(),a=parseFloat($("amt").value),
+ sp=[].slice.call(document.querySelectorAll("#split input:checked")).map(function(c){return +c.value});
+ if(!d||!(a>0)){msg("Enter a description and an amount.");return}
+ if(!sp.length){msg("Pick at least one person to split with.");return}
+ var old=editing&&S.expenses.filter(function(x){return x.id===editing})[0];
+ var id=editing||("e"+Date.now().toString(36)),o={desc:d,cat:$("cat").value,amt:a,payer:+$("payer").value,split:sp,note:$("note").value.trim(),bill:bill||"",ts:old?old.ts:Date.now(),date:old?old.date:new Date().toLocaleDateString()};
+ var ex=Object.assign({id:id},o);S.expenses=S.expenses.filter(function(x){return x.id!==id}).concat([ex]).sort(function(a,b){return a.ts-b.ts});
+ resetForm();msg();render();
+ if(db)db.doc("expenses/"+id).set(o).catch(fail)};
+function st(t){$("st").textContent=t}
+function start(){render();
+ var u=window.claude&&claude.use?Promise.all([claude.use("db").catch(function(){return null}),claude.use("assets").catch(function(){return null})]):Promise.resolve([null,null]);
+ u.then(function(r){db=r[0];assets=r[1];
+  if(!db){st("Offline mode: changes are not shared. Open the shared link while signed in to sync.");return}
+  st("Live: changes sync to everyone.");
+  var tm=setTimeout(function(){st("Still connecting…")},10000);
+  db.doc("meta/main").onSnapshot(function(s){clearTimeout(tm);if(s.exists){var d=s.data();if(d.people)S.people=d.people.map(function(p){return{id:p.id,name:p.name}});if(d.cur)S.cur=d.cur}render()},function(){st("Couldn’t load shared data.")});
+  db.collection("expenses").onSnapshot(function(q){S.expenses=q.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return a.ts-b.ts});render()},function(){st("Couldn’t load expenses.")})})}
+function calc(){var b={},pd={},sh={};S.people.forEach(function(p){b[p.id]=0;pd[p.id]=0;sh[p.id]=0});
+ S.expenses.forEach(function(e){var s=e.amt/e.split.length;pd[e.payer]=(pd[e.payer]||0)+e.amt;e.split.forEach(function(i){sh[i]=(sh[i]||0)+s});});
+ S.people.forEach(function(p){b[p.id]=Math.round(((pd[p.id]||0)-(sh[p.id]||0))*100)/100});
+ var cr=[],dr=[];S.people.forEach(function(p){if(b[p.id]>0)cr.push({id:p.id,a:b[p.id]});else if(b[p.id]<0)dr.push({id:p.id,a:-b[p.id]})});
+ var out=[],i=0,j=0;while(i<dr.length&&j<cr.length){var t=Math.min(dr[i].a,cr[j].a);if(t>0.005)out.push([nm(dr[i].id),nm(cr[j].id),Math.round(t*100)/100]);dr[i].a-=t;cr[j].a-=t;if(dr[i].a<0.005)i++;if(cr[j].a<0.005)j++}
+ return{b:b,pd:pd,sh:sh,set:out}}
+function f2(n){return (Math.round(n*100)/100).toFixed(2)}
+function lines(){var c=calc(),L=[],tot=S.expenses.reduce(function(a,e){return a+e.amt},0);
+ L.push("EXPENSE REPORT - "+new Date().toLocaleDateString(),"Total: "+S.cur+" "+f2(tot)+" | People: "+S.people.length+" | Entries: "+S.expenses.length,"");
+ L.push("BY CATEGORY");var cs={};S.expenses.forEach(function(e){cs[e.cat]=(cs[e.cat]||0)+e.amt});Object.keys(cs).forEach(function(k){L.push(" "+k+": "+S.cur+" "+f2(cs[k]))});
+ L.push("","BALANCES");S.people.forEach(function(p){var v=c.b[p.id];L.push(" "+p.name+": paid "+f2(c.pd[p.id]||0)+", share "+f2(c.sh[p.id]||0)+" -> "+(v>0?"gets back "+f2(v):v<0?"owes "+f2(-v):"settled"))});
+ L.push("","SETTLE UP");if(!c.set.length)L.push(" All settled");c.set.forEach(function(s){L.push(" "+s[0]+" pays "+s[1]+" "+S.cur+" "+f2(s[2]))});
+ L.push("","EXPENSES");S.expenses.forEach(function(e){L.push(" "+e.date+" | "+e.desc+" | "+e.cat+" | "+nm(e.payer)+" paid "+S.cur+" "+f2(e.amt)+" | split: "+e.split.map(nm).join(", ")+(e.note?" | Note: "+e.note:"")+(e.bill?" | Bill attached":""))});
+ return L}
+function xm(t){$("xm").textContent=t}
+function save(name,data){if(!(window.claude&&claude.use)){xm("Download not available here.");return}
+ claude.use("downloads").then(function(d){if(!d){xm("Download not available for your access.");return}return d.save({filename:name,data:data}).then(function(){xm("Saved: "+name)})}).catch(function(){xm("Not saved (cancelled or failed).")})}
+$("x-txt").onclick=function(){save("expense-report.txt",lines().join("\n"))};
+$("x-copy").onclick=function(){var t=lines().join("\n");try{navigator.clipboard.writeText(t).then(function(){xm("Copied. Paste it in WhatsApp or Notes.")},function(){xm("Copy blocked. Use the Text button.")})}catch(e){xm("Copy blocked. Use the Text button.")}};
+$("x-pdf").onclick=function(){if(!window.jspdf){xm("PDF tool didn’t load.");return}
+ var d=new jspdf.jsPDF(),y=15;d.setFontSize(10);lines().forEach(function(l){d.splitTextToSize(l,180).forEach(function(s){if(y>280){d.addPage();y=15}d.text(s,12,y);y+=5.5})});
+ save("expense-report.pdf",d.output("arraybuffer"))};
+$("x-xlsx").onclick=function(){if(!window.XLSX){xm("Excel tool didn’t load.");return}var c=calc(),w=XLSX.utils.book_new();
+ var A=[["Date","Description","Category","Paid by","Amount","Split between","Per person","Comment","Bill"]];
+ S.expenses.forEach(function(e){A.push([e.date,e.desc,e.cat,nm(e.payer),e.amt,e.split.map(nm).join(", "),Math.round(e.amt/e.split.length*100)/100,e.note||"",e.bill?"Yes":""])});
+ var B=[["Person","Paid","Share","Net (+ gets back / - owes)"]];S.people.forEach(function(p){B.push([p.name,Math.round((c.pd[p.id]||0)*100)/100,Math.round((c.sh[p.id]||0)*100)/100,c.b[p.id]])});
+ var C=[["From","To","Amount ("+S.cur+")"]].concat(c.set);
+ XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(A),"Expenses");XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(B),"Balances");XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(C),"Settle up");
+ save("expense-report.xlsx",XLSX.write(w,{type:"array",bookType:"xlsx"}))};
+var LINK="https://claude.ai/artifact/7PkvD5Qw221Zdybdfm2cTX",TXT="Join our Split Expenses app: ";
+$("shw").href="https://wa.me/?text="+encodeURIComponent(TXT+LINK);
+function shm(t){$("shm").textContent=t}
+function cp(){try{navigator.clipboard.writeText(LINK).then(function(){shm("Link copied. Paste it in WhatsApp or Messages.")},function(){shm("Copy blocked. Long-press and copy: "+LINK)})}catch(e){shm("Copy blocked. Long-press and copy: "+LINK)}}
+$("shc").onclick=cp;
+$("sh").onclick=function(){if(navigator.share){navigator.share({title:"Split Expenses",text:TXT,url:LINK}).catch(function(e){if(e&&e.name!=="AbortError")cp()})}else cp()};
+start();
+</script></body></html>
